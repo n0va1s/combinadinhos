@@ -299,6 +299,7 @@ $sair = function () {
                         variant="ghost"
                         size="sm"
                         square
+                        class="text-white! hover:text-white! [&_svg]:text-white!"
                         aria-label="Ver extrato de pontos"
                         tooltip="Ver extrato de pontos" />
 
@@ -310,6 +311,7 @@ $sair = function () {
                             variant="ghost"
                             size="sm"
                             square
+                            class="text-white! hover:text-white! [&_svg]:text-white!"
                             aria-label="Abrir playlists de missões"
                             tooltip="Playlists de missões" />
                     @endif
@@ -321,6 +323,7 @@ $sair = function () {
                         variant="ghost"
                         size="sm"
                         square
+                        class="text-white! hover:text-white! [&_svg]:text-white!"
                         aria-label="Abrir loja de recompensas"
                         tooltip="Loja de recompensas" />
                 </flux:button.group>
@@ -330,6 +333,7 @@ $sair = function () {
                     wire:click="sair"
                     variant="danger"
                     size="sm"
+                    class="whitespace-nowrap"
                     aria-label="Sair da conta">
                     Sair
                 </flux:button>
@@ -356,6 +360,7 @@ $sair = function () {
                         variant="ghost"
                         size="sm"
                         square
+                        class="text-white! hover:text-white! [&_svg]:text-white!"
                         aria-label="Cadastrar nova missão"
                         tooltip="Cadastrar nova missão" />
                 @endif
