@@ -29,22 +29,23 @@ $logout = function (Logout $logout) {
 ?>
 
 <div>
-    <div class="mb-4 text-sm text-gray-600">
+    <div class="mb-4 text-sm text-slate-300">
         {{ __('Thanks for signing up! Before getting started, could you verify your email address by clicking on the link we just emailed to you? If you didn\'t receive the email, we will gladly send you another.') }}
     </div>
 
     @if (session('status') == 'verification-link-sent')
-        <div class="mb-4 font-medium text-sm text-green-600">
-            {{ __('A new verification link has been sent to the email address you provided during registration.') }}
+        <div class="alert alert-success text-sm mb-4 shadow-md" role="status">
+            <x-heroicon-o-check-circle class="size-5 shrink-0" aria-hidden="true" />
+            <span>{{ __('A new verification link has been sent to the email address you provided during registration.') }}</span>
         </div>
     @endif
 
-    <div class="mt-4 flex items-center justify-between">
-        <x-primary-button wire:click="sendVerification">
+    <div class="mt-6 flex flex-col items-stretch gap-3">
+        <x-primary-button wire:click="sendVerification" class="w-full justify-center">
             {{ __('Resend Verification Email') }}
         </x-primary-button>
 
-        <button wire:click="logout" type="submit" class="underline text-sm text-gray-600 hover:text-gray-900 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
+        <button wire:click="logout" type="submit" class="btn btn-ghost btn-sm text-slate-300 hover:text-base-content focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-300">
             {{ __('Log Out') }}
         </button>
     </div>

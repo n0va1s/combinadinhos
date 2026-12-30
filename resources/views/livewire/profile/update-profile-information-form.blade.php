@@ -50,11 +50,11 @@ $sendVerification = function () {
 
 <section>
     <header>
-        <h2 class="text-lg font-medium text-gray-900">
+        <h2 class="text-lg font-medium text-base-content">
             {{ __('Profile Information') }}
         </h2>
 
-        <p class="mt-1 text-sm text-gray-600">
+        <p class="mt-1 text-sm text-slate-300">
             {{ __("Update your account's profile information and email address.") }}
         </p>
     </header>
@@ -73,18 +73,19 @@ $sendVerification = function () {
 
             @if (auth()->user() instanceof MustVerifyEmail && ! auth()->user()->hasVerifiedEmail())
                 <div>
-                    <p class="text-sm mt-2 text-gray-800">
+                    <p class="text-sm mt-2 text-base-content">
                         {{ __('Your email address is unverified.') }}
 
-                        <button wire:click.prevent="sendVerification" class="underline text-sm text-gray-600 hover:text-gray-900 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
+                        <button wire:click.prevent="sendVerification" class="link text-sm text-indigo-200 hover:text-indigo-100 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-300">
                             {{ __('Click here to re-send the verification email.') }}
                         </button>
                     </p>
 
                     @if (session('status') === 'verification-link-sent')
-                        <p class="mt-2 font-medium text-sm text-green-600">
-                            {{ __('A new verification link has been sent to your email address.') }}
-                        </p>
+                        <div class="alert alert-success text-sm mt-2 shadow-md" role="status">
+                            <x-heroicon-o-check-circle class="size-5 shrink-0" aria-hidden="true" />
+                            <span>{{ __('A new verification link has been sent to your email address.') }}</span>
+                        </div>
                     @endif
                 </div>
             @endif

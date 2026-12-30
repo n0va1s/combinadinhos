@@ -95,7 +95,7 @@ $register = function () {
         <!-- Role Selector -->
         <div class="mt-4">
             <x-input-label for="role" :value="__('Papel')" />
-            <select wire:model="role" id="role" class="block mt-1 w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm" required>
+            <select wire:model="role" id="role" class="select select-bordered w-full mt-1 bg-base-100/80 border-white/15 text-base-content focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-300" required>
                 <option value="S">Filho</option>
                 <option value="D">Filha</option>
                 <option value="P">Pai</option>
@@ -107,7 +107,7 @@ $register = function () {
         <!-- Vincular a uma Família Existente -->
         <div class="mt-4">
             <x-input-label for="family_id" :value="__('Escolha uma Família Existente')" />
-            <select wire:model.live="family_id" id="family_id" class="block mt-1 w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm">
+            <select wire:model.live="family_id" id="family_id" class="select select-bordered w-full mt-1 bg-base-100/80 border-white/15 text-base-content focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-300">
                 <option value="">-- Nenhuma / Criar Nova --</option>
                 @foreach($families as $f)
                     <option value="{{ $f->id }}">{{ $f->name }}</option>
@@ -144,14 +144,14 @@ $register = function () {
             <x-input-error :messages="$errors->get('password_confirmation')" class="mt-2" />
         </div>
 
-        <div class="flex items-center justify-end mt-4">
-            <a class="underline text-sm text-gray-600 hover:text-gray-900 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500" href="{{ route('login') }}" wire:navigate>
-                {{ __('Already registered?') }}
-            </a>
-
-            <x-primary-button class="ms-4">
+        <div class="flex flex-col items-stretch gap-4 mt-6">
+            <x-primary-button class="w-full justify-center">
                 {{ __('Register') }}
             </x-primary-button>
+
+            <a class="link link-hover text-sm text-indigo-200 text-center rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-300" href="{{ route('login') }}" wire:navigate>
+                {{ __('Already registered?') }}
+            </a>
         </div>
     </form>
 </div>

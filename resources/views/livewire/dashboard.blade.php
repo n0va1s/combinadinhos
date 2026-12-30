@@ -105,10 +105,11 @@ $carregarMissoes = function (bool $silencioso = false) {
 
     if (!$silencioso && $this->hashUltimasMissoes && $this->hashUltimasMissoes !== $novoHash) {
         $listaDescricoes = $this->missoes->pluck('description')->implode(', ');
-        \Flux::toast(
-            heading: 'Tarefas Atualizadas! 📝',
-            text: 'Novas tarefas disponíveis: ' . $listaDescricoes,
-            variant: 'info'
+        $this->dispatch(
+            'notificar-toast',
+            titulo: 'Tarefas Atualizadas! 📝',
+            mensagem: 'Novas tarefas disponíveis: ' . $listaDescricoes,
+            variante: 'info'
         );
     }
     $this->hashUltimasMissoes = $novoHash;
@@ -134,10 +135,11 @@ $marcarComoConcluido = function ($idMissao) {
     $ehNegativo = $missao->coins < 0;
 
     if ($ehResponsavel && $this->usuarioSelecionado->id === $usuarioLogado->id) {
-        \Flux::toast(
-            heading: 'Atenção ⚠️',
-            text: 'Selecione um filho no painel acima para registrar a tarefa.',
-            variant: 'warning'
+        $this->dispatch(
+            'notificar-toast',
+            titulo: 'Atenção ⚠️',
+            mensagem: 'Selecione um filho no painel acima para registrar a tarefa.',
+            variante: 'aviso'
         );
         return;
     }
@@ -163,10 +165,11 @@ $marcarComoConcluido = function ($idMissao) {
             ? "{$this->usuarioSelecionado->name} perdeu " . abs($missao->coins) . " moedas: {$missao->description}"
             : "{$this->usuarioSelecionado->name} ganhou {$missao->coins} moedas!";
 
-        \Flux::toast(
-            heading: $titulo,
-            text: $mensagem,
-            variant: $ehNegativo ? 'danger' : 'success'
+        $this->dispatch(
+            'notificar-toast',
+            titulo: $titulo,
+            mensagem: $mensagem,
+            variante: $ehNegativo ? 'erro' : 'sucesso'
         );
 
         $this->dispatch('play-task-alert', [
@@ -183,10 +186,11 @@ $marcarComoConcluido = function ($idMissao) {
             'user_id' => $this->usuarioSelecionado->id,
         ]);
 
-        \Flux::toast(
-            heading: 'Enviado para Aprovação! ⏳',
-            text: "A tarefa '{$missao->description}' foi enviada para aprovação.",
-            variant: 'info'
+        $this->dispatch(
+            'notificar-toast',
+            titulo: 'Enviado para Aprovação! ⏳',
+            mensagem: "A tarefa '{$missao->description}' foi enviada para aprovação.",
+            variante: 'info'
         );
     }
 };
@@ -218,23 +222,24 @@ $aprovarTransacao = function ($idTransacao) {
 
         $tituloToast = 'Aprovado! ✅';
         $textoToast = "Você aprovou a tarefa para {$usuario->name}.";
-        $varianteToast = 'success';
+        $varianteToast = 'sucesso';
         $somToast = 'applause';
 
         if ($ehPunicao) {
             $tituloToast = 'Punição Aplicada ⚖️';
             $textoToast = "Você aplicou a punição para {$usuario->name}.";
-            $varianteToast = 'danger';
+            $varianteToast = 'erro';
             $somToast = 'suspense';
         } elseif ($ehRecompensa) {
             $tituloToast = 'Recompensa Aprovada! 🎉';
             $textoToast = "Você aprovou o resgate para {$usuario->name}.";
         }
 
-        \Flux::toast(
-            heading: $tituloToast,
-            text: $textoToast,
-            variant: $varianteToast
+        $this->dispatch(
+            'notificar-toast',
+            titulo: $tituloToast,
+            mensagem: $textoToast,
+            variante: $varianteToast
         );
 
         $this->dispatch('play-task-alert', [
@@ -250,10 +255,11 @@ $recusarTransacao = function ($idTransacao) {
         $transacao->save();
         $this->carregarTransacoesPendentes();
 
-        \Flux::toast(
-            heading: 'Recusado ❌',
-            text: 'A missão foi recusada.',
-            variant: 'danger'
+        $this->dispatch(
+            'notificar-toast',
+            titulo: 'Recusado ❌',
+            mensagem: 'A missão foi recusada.',
+            variante: 'erro'
         );
     }
 };
@@ -277,240 +283,260 @@ $sair = function () {
 
 <div class="w-full">
     <!-- Header -->
-    <div class="header">
-        <span class="header-logo">Combinadinhos 🤝</span>
-        @if($usuarioSelecionado)
-            <div class="flex items-center gap-3">
-                {{-- Indicador de saldo (status, não é link) --}}
-                <div class="glass-card flex items-center gap-1.5"
-                     style="margin: 0; padding: 6px 12px; border-radius: 12px;"
-                     role="status"
-                     aria-label="Saldo atual de {{ $usuarioSelecionado->balance }} moedas">
-                    <span aria-hidden="true">🪙</span>
-                    <span class="text-sm font-semibold">{{ $usuarioSelecionado->balance }}</span>
-                </div>
-
-                {{-- Grupo de navegação: extrato, playlists, loja --}}
-                <flux:button.group aria-label="Ações de navegação">
-                    <flux:button
-                        :href="route('extrato', ['filho' => $idUsuarioSelecionado])"
-                        wire:navigate
-                        icon="document-text"
-                        variant="ghost"
-                        size="sm"
-                        square
-                        class="text-white! hover:text-white! [&_svg]:text-white!"
-                        aria-label="Ver extrato de pontos"
-                        tooltip="Ver extrato de pontos" />
-
-                    @if(auth()->check() && in_array(auth()->user()->role->value, ['P', 'M']))
-                        <flux:button
-                            :href="route('missoes', ['filho' => $idUsuarioSelecionado])"
-                            wire:navigate
-                            icon="musical-note"
-                            variant="ghost"
-                            size="sm"
-                            square
-                            class="text-white! hover:text-white! [&_svg]:text-white!"
-                            aria-label="Abrir playlists de missões"
-                            tooltip="Playlists de missões" />
-                    @endif
-
-                    <flux:button
-                        :href="route('loja', ['filho' => $idUsuarioSelecionado])"
-                        wire:navigate
-                        icon="shopping-bag"
-                        variant="ghost"
-                        size="sm"
-                        square
-                        class="text-white! hover:text-white! [&_svg]:text-white!"
-                        aria-label="Abrir loja de recompensas"
-                        tooltip="Loja de recompensas" />
-                </flux:button.group>
-
-                {{-- Ação de saída (destrutiva, separada) --}}
-                <flux:button
-                    wire:click="sair"
-                    variant="danger"
-                    size="sm"
-                    class="whitespace-nowrap"
-                    aria-label="Sair da conta">
-                    Sair
-                </flux:button>
-            </div>
-        @endif
-    </div>
-
-    <!-- Bloco de Perfil / Login -->
-    <div class="glass-card" style="margin-top: 5px;">
-        @if($usuarioSelecionado)
-            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px;">
-                <h3 style="font-size: 1.2rem; font-weight: 700; margin: 0;">
-                    @if(auth()->check() && auth()->user()->id !== $usuarioSelecionado->id)
-                        Registrando para {{ $usuarioSelecionado->name }} 👦
-                    @else
-                        Olá, {{ $usuarioSelecionado->name }}!
-                    @endif
-                </h3>
-                @if(auth()->check() && in_array(auth()->user()->role->value, ['P', 'M']))
-                    <flux:button
-                        :href="route('missoes', ['filho' => $idUsuarioSelecionado])"
-                        wire:navigate
-                        icon="plus"
-                        variant="ghost"
-                        size="sm"
-                        square
-                        class="text-white! hover:text-white! [&_svg]:text-white!"
-                        aria-label="Cadastrar nova missão"
-                        tooltip="Cadastrar nova missão" />
-                @endif
+    <header class="px-4 pt-5 pb-3 space-y-3">
+        {{-- Linha 1: Marca, saldo e sair --}}
+        <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5 shrink-0">
+                <span class="header-logo text-xl sm:text-2xl whitespace-nowrap">Combinadinhos</span>
+                <span class="text-lg sm:text-xl leading-none" aria-hidden="true">🤝</span>
             </div>
 
-            <p style="font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 8px;">
-                Seu perfil é de <strong>{{ auth()->user()->role->label() }}</strong>
-            </p>
-            <p style="font-size: 0.85rem; color: #818cf8; font-weight: 600;">
-                Marque as missões realizadas hoje (positivas ou negativas)
-            </p>
+            @if($usuarioSelecionado)
+                <div class="flex items-center gap-2 shrink-0">
+                    {{-- Indicador de saldo (status, não é link) --}}
+                    <div class="badge badge-lg bg-base-200/80 border border-white/10 text-base-content gap-1.5 font-semibold px-2.5 py-3"
+                         role="status"
+                         aria-label="Saldo atual de {{ $usuarioSelecionado->balance }} moedas">
+                        <span aria-hidden="true">🪙</span>
+                        <span>{{ $usuarioSelecionado->balance }}</span>
+                    </div>
 
-
-
-            @if(auth()->check() && in_array(auth()->user()->role->value, ['P', 'M']))
-                <div style="margin-top: 15px; padding-top: 15px; border-top: 1px solid var(--card-border);">
-                    <label for="select-filho" style="font-size: 0.85rem; color: var(--text-secondary); display: block; margin-bottom: 8px;">Registrar em nome de:</label>
-                    @php
-                        $possuiFilhos = false;
-                        foreach($usuarios as $usuario) {
-                            if (in_array($usuario->role->value, ['S', 'D'])) {
-                                $possuiFilhos = true;
-                                break;
-                            }
-                        }
-                    @endphp
-                    <select id="select-filho"
-                            wire:change="selecionarUsuario($event.target.value)"
-                            style="width: 100%; background: rgba(15, 23, 42, 0.6); border: 1px solid var(--card-border); color: #f8fafc; padding: 10px 12px; border-radius: 12px; font-size: 0.9rem; outline: none; cursor: pointer; transition: border-color 0.2s; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);"
-                            {{ !$possuiFilhos ? 'disabled' : '' }}>
-                        @if(!$possuiFilhos)
-                            <option value="" selected>Nenhum filho cadastrado(a)</option>
-                        @else
-                            <option value="{{ auth()->user()->id }}" {{ $idUsuarioSelecionado == auth()->user()->id ? 'selected' : '' }}>Selecione um filho...</option>
-                            @foreach($usuarios as $usuario)
-                                @if(in_array($usuario->role->value, ['S', 'D']))
-                                    <option value="{{ $usuario->id }}" {{ $idUsuarioSelecionado == $usuario->id ? 'selected' : '' }}>
-                                        {{ $usuario->role->icon() }} {{ $usuario->name }}
-                                    </option>
-                                @endif
-                            @endforeach
-                        @endif
-                    </select>
+                    {{-- Ação de saída (destrutiva, separada) --}}
+                    <button
+                        type="button"
+                        wire:click="sair"
+                        class="btn btn-error btn-sm gap-1 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-300"
+                        aria-label="Sair da conta">
+                        <x-heroicon-o-arrow-right-start-on-rectangle class="size-4 shrink-0" aria-hidden="true" />
+                        <span>Sair</span>
+                    </button>
                 </div>
             @endif
-        @else
-            <h3 style="font-size: 1.1rem; margin-bottom: 12px; color: var(--text-secondary);">Identifique-se para começar</h3>
-            <div style="display: flex; gap: 10px;">
-                <a href="/login" class="btn-primary" style="text-decoration: none; font-size: 0.9rem; padding: 10px 20px;">Acesse</a>
-                <a href="/register" class="btn-primary" style="text-decoration: none; font-size: 0.9rem; padding: 10px 20px; background: rgba(255,255,255,0.05); box-shadow: none;">Cadastre-se</a>
-            </div>
+        </div>
+
+        {{-- Linha 2: Barra de navegação em largura total --}}
+        @if($usuarioSelecionado)
+            @php $ehResponsavelHeader = auth()->check() && in_array(auth()->user()->role->value, ['P', 'M']); @endphp
+            <nav aria-label="Ações de navegação" class="join w-full grid {{ $ehResponsavelHeader ? 'grid-cols-3' : 'grid-cols-2' }}">
+                <a
+                    href="{{ route('extrato', ['filho' => $idUsuarioSelecionado]) }}"
+                    wire:navigate
+                    class="btn btn-sm join-item bg-base-200/75 border border-white/10 text-base-content hover:bg-white/10 gap-1.5 font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-300"
+                    aria-label="Ver extrato de pontos">
+                    <x-heroicon-o-document-text class="size-4 shrink-0" aria-hidden="true" />
+                    <span>Extrato</span>
+                </a>
+
+                @if($ehResponsavelHeader)
+                    <a
+                        href="{{ route('missoes', ['filho' => $idUsuarioSelecionado]) }}"
+                        wire:navigate
+                        class="btn btn-sm join-item bg-base-200/75 border border-white/10 text-base-content hover:bg-white/10 gap-1.5 font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-300"
+                        aria-label="Abrir playlists de missões">
+                        <x-heroicon-o-musical-note class="size-4 shrink-0" aria-hidden="true" />
+                        <span>Missões</span>
+                    </a>
+                @endif
+
+                <a
+                    href="{{ route('loja', ['filho' => $idUsuarioSelecionado]) }}"
+                    wire:navigate
+                    class="btn btn-sm join-item bg-base-200/75 border border-white/10 text-base-content hover:bg-white/10 gap-1.5 font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-300"
+                    aria-label="Abrir loja de recompensas">
+                    <x-heroicon-o-shopping-bag class="size-4 shrink-0" aria-hidden="true" />
+                    <span>Loja</span>
+                </a>
+            </nav>
         @endif
+    </header>
+
+    <!-- Bloco de Perfil / Login -->
+    <div class="card bg-base-200/75 backdrop-blur-md border border-white/10 shadow-xl mx-4 mt-1">
+        <div class="card-body p-5 gap-2">
+            @if($usuarioSelecionado)
+                <div class="flex items-center justify-between gap-2">
+                    <h3 class="text-lg font-bold text-base-content">
+                        @if(auth()->check() && auth()->user()->id !== $usuarioSelecionado->id)
+                            Registrando para {{ $usuarioSelecionado->name }} 👦
+                        @else
+                            Olá, {{ $usuarioSelecionado->name }}!
+                        @endif
+                    </h3>
+                    @if(auth()->check() && in_array(auth()->user()->role->value, ['P', 'M']))
+                        <a
+                            href="{{ route('missoes', ['filho' => $idUsuarioSelecionado]) }}"
+                            wire:navigate
+                            class="btn btn-ghost btn-sm btn-square text-white hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-300 tooltip tooltip-left shrink-0"
+                            data-tip="Cadastrar nova missão"
+                            aria-label="Cadastrar nova missão">
+                            <x-heroicon-o-plus class="size-5" aria-hidden="true" />
+                        </a>
+                    @endif
+                </div>
+
+                <p class="text-sm text-slate-300">
+                    Seu perfil é de <strong class="text-base-content">{{ auth()->user()->role->label() }}</strong>
+                </p>
+                <p class="text-sm text-indigo-200 font-semibold">
+                    Marque as missões realizadas hoje (positivas ou negativas)
+                </p>
+
+                @if(auth()->check() && in_array(auth()->user()->role->value, ['P', 'M']))
+                    <div class="divider my-1 opacity-20"></div>
+                    <fieldset class="fieldset p-0 gap-1.5">
+                        <label for="select-filho" class="fieldset-legend text-xs font-medium text-slate-300 p-0">Registrar em nome de:</label>
+                        @php
+                            $possuiFilhos = false;
+                            foreach($usuarios as $usuario) {
+                                if (in_array($usuario->role->value, ['S', 'D'])) {
+                                    $possuiFilhos = true;
+                                    break;
+                                }
+                            }
+                        @endphp
+                        <select id="select-filho"
+                                wire:change="selecionarUsuario($event.target.value)"
+                                class="select select-bordered w-full bg-base-100/80 border-white/15 text-base-content focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-300"
+                                {{ !$possuiFilhos ? 'disabled' : '' }}>
+                            @if(!$possuiFilhos)
+                                <option value="" selected>Nenhum filho cadastrado(a)</option>
+                            @else
+                                <option value="{{ auth()->user()->id }}" {{ $idUsuarioSelecionado == auth()->user()->id ? 'selected' : '' }}>Selecione um filho...</option>
+                                @foreach($usuarios as $usuario)
+                                    @if(in_array($usuario->role->value, ['S', 'D']))
+                                        <option value="{{ $usuario->id }}" {{ $idUsuarioSelecionado == $usuario->id ? 'selected' : '' }}>
+                                            {{ $usuario->role->icon() }} {{ $usuario->name }}
+                                        </option>
+                                    @endif
+                                @endforeach
+                            @endif
+                        </select>
+                    </fieldset>
+                @endif
+            @else
+                <h3 class="text-base font-semibold text-slate-300 mb-1">Identifique-se para começar</h3>
+                <div class="flex gap-2">
+                    <a href="/login" class="btn btn-primary btn-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-300">Acesse</a>
+                    <a href="/register" class="btn btn-ghost btn-sm border border-white/15 text-base-content hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-300">Cadastre-se</a>
+                </div>
+            @endif
+        </div>
     </div>
 
     <div wire:poll.10s="carregarMissoes"></div>
 
     <!-- Aguardando Aprovação (Pais) -->
     @if($usuarioSelecionado && in_array($usuarioSelecionado->role->value, ['P', 'M']) && count($transacoesPendentes) > 0)
-        <div style="padding: 0 15px;">
-            <h2 style="font-size: 1.3rem; margin: 15px 0 10px; font-weight: 800; color: #fbbf24;">Aguardando Aprovação ⏳</h2>
+        <section class="px-4 mt-4 space-y-3" aria-labelledby="tituloAguardandoAprovacao">
+            <h2 id="tituloAguardandoAprovacao" class="text-xl font-extrabold text-amber-300">Aguardando Aprovação ⏳</h2>
             @foreach($transacoesPendentes as $transacao)
-                <div class="glass-card" style="margin: 0 0 15px 0; display: flex; flex-direction: column; gap: 10px; border-left: 4px solid #fbbf24;">
-                    <div>
-                        <h4 style="font-size: 1rem; font-weight: 700; color: #f8fafc;">{{ $transacao->user_name }}</h4>
-                        <p style="font-size: 0.9rem; color: var(--text-secondary);">{{ $transacao->detail }}</p>
-                        <span style="display: inline-block; margin-top: 6px; font-size: 0.85rem; color: #fbbf24; font-weight: 600; background: rgba(251, 191, 36, 0.15); padding: 2px 8px; border-radius: 8px;">
-                            🪙 {{ $transacao->amount > 0 ? '+' : '' }}{{ $transacao->amount }} moedas
-                        </span>
-                    </div>
-                    <div style="display: flex; gap: 10px; margin-top: 5px;">
-                        <button wire:click="aprovarTransacao('{{ $transacao->id }}')" class="btn-primary" style="flex: 1; padding: 8px; background: var(--success); font-size: 0.9rem;">
-                            Aprovar
-                        </button>
-                        <button wire:click="recusarTransacao('{{ $transacao->id }}')" class="btn-primary" style="flex: 1; padding: 8px; background: rgba(239, 68, 68, 0.2); border: 1px solid rgba(239, 68, 68, 0.4); color: #f87171; font-size: 0.9rem; box-shadow: none;">
-                            Recusar
-                        </button>
+                <div class="card bg-base-200/75 backdrop-blur-md border border-white/10 border-l-4 border-l-amber-400 shadow-lg">
+                    <div class="card-body p-4 gap-3">
+                        <div class="space-y-1">
+                            <h4 class="text-base font-bold text-base-content">{{ $transacao->user_name }}</h4>
+                            <p class="text-sm text-slate-300">{{ $transacao->detail }}</p>
+                            <span class="badge badge-sm bg-amber-950/80 text-amber-200 border-amber-500/40 font-semibold mt-1">
+                                <span aria-hidden="true">🪙</span> {{ $transacao->amount > 0 ? '+' : '' }}{{ $transacao->amount }} moedas
+                            </span>
+                        </div>
+                        <div class="card-actions grid grid-cols-2 gap-2.5">
+                            <button
+                                type="button"
+                                wire:click="aprovarTransacao('{{ $transacao->id }}')"
+                                class="btn btn-success btn-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300">
+                                Aprovar
+                            </button>
+                            <button
+                                type="button"
+                                wire:click="recusarTransacao('{{ $transacao->id }}')"
+                                class="btn btn-error btn-soft btn-sm border border-red-400/40 text-red-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-300">
+                                Recusar
+                            </button>
+                        </div>
                     </div>
                 </div>
             @endforeach
-        </div>
+        </section>
     @endif
 
     <!-- Missões do Dia -->
     @if($usuarioSelecionado)
-        <div style="padding: 0 15px;">
-            <h2 style="font-size: 1.3rem; margin: 15px 0 10px; font-weight: 800;">Missões do Dia</h2>
+        <section class="px-4 mt-4 space-y-3" aria-labelledby="tituloMissoesDia">
+            <h2 id="tituloMissoesDia" class="text-xl font-extrabold text-base-content">Missões do Dia</h2>
 
             @if(count($missoes) === 0)
-                <div class="glass-card" style="text-align: center; color: var(--text-secondary); margin: 0 0 15px 0; padding: 24px 16px;">
-                    @if(auth()->check() && in_array(auth()->user()->role->value, ['P', 'M']) && in_array($usuarioSelecionado->role->value, ['S', 'D']))
-                        <span style="font-size: 2.2rem; display: block; margin-bottom: 8px;">📋✨</span>
-                        <h4 style="font-size: 1.1rem; font-weight: 700; color: #f8fafc; margin-bottom: 6px;">Nenhuma missão ainda</h4>
-                        <p style="font-size: 0.85rem; color: var(--text-secondary); max-width: 380px; margin: 0 auto 16px;">
-                            Que tal uma playlist da nossa comunidade com missões recomendada para a idade de {{ $usuarioSelecionado->name }}?
-                        </p>
-                        <a href="{{ route('missoes', ['filho' => $idUsuarioSelecionado]) }}" wire:navigate class="btn-primary" style="text-decoration: none; background: #a855f7; display: inline-flex; align-items: center; gap: 6px; padding: 10px 20px; font-size: 0.9rem;" aria-label="Explorar playlists de missões">
-                            <span aria-hidden="true">🎧</span> Explorar Playlists de Missões
-                        </a>
-                    @else
-                        Selecione seu filho ou filha
-                    @endif
+                <div class="card bg-base-200/75 backdrop-blur-md border border-white/10 shadow-lg">
+                    <div class="card-body items-center text-center p-6 gap-2">
+                        @if(auth()->check() && in_array(auth()->user()->role->value, ['P', 'M']) && in_array($usuarioSelecionado->role->value, ['S', 'D']))
+                            <span class="text-4xl leading-none" aria-hidden="true">📋✨</span>
+                            <h4 class="text-lg font-bold text-base-content">Nenhuma missão ainda</h4>
+                            <p class="text-sm text-slate-300 max-w-sm">
+                                Que tal uma playlist da nossa comunidade com missões recomendada para a idade de {{ $usuarioSelecionado->name }}?
+                            </p>
+                            <a
+                                href="{{ route('missoes', ['filho' => $idUsuarioSelecionado]) }}"
+                                wire:navigate
+                                class="btn btn-secondary btn-sm mt-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-300"
+                                aria-label="Explorar playlists de missões">
+                                <span aria-hidden="true">🎧</span> Explorar Playlists de Missões
+                            </a>
+                        @else
+                            <p class="text-sm text-slate-300">Selecione seu filho ou filha</p>
+                        @endif
+                    </div>
                 </div>
             @else
                 @foreach($missoes as $missao)
-                    <div class="glass-card" style="margin: 0 0 15px 0; display: flex; justify-content: space-between; align-items: center; gap: 15px; border-left: 4px solid {{ $missao->coins < 0 ? '#ef4444' : 'transparent' }};">
-                        <div>
-                            <h4 style="font-size: 1.1rem; font-weight: 700; margin-bottom: 4px;">{{ $missao->description }}</h4>
-                            @if($missao->coins < 0)
-                                <span style="font-size: 0.85rem; color: #f87171; font-weight: 600; background: rgba(239, 68, 68, 0.15); padding: 2px 8px; border-radius: 8px;">
-                                    🪙 {{ $missao->coins }} moedas
-                                </span>
-                            @else
-                                <span style="font-size: 0.85rem; color: #818cf8; font-weight: 600; background: rgba(129, 140, 248, 0.15); padding: 2px 8px; border-radius: 8px;">
-                                    🪙 +{{ $missao->coins }} moedas
-                                </span>
-                            @endif
-                            @if($missao->day)
-                                <span style="font-size: 0.85rem; color: var(--text-secondary); margin-left: 8px;">
-                                    📅 {{ $missao->day }}
-                                </span>
-                            @endif
-                        </div>
+                    <div class="card bg-base-200/75 backdrop-blur-md border border-white/10 shadow-lg {{ $missao->coins < 0 ? 'border-l-4 border-l-red-500' : '' }}">
+                        <div class="card-body p-4 flex-row justify-between items-center gap-3">
+                            <div class="min-w-0 space-y-1.5">
+                                <h4 class="text-base font-bold text-base-content">{{ $missao->description }}</h4>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    @if($missao->coins < 0)
+                                        <span class="badge badge-sm bg-red-950/80 text-red-200 border-red-500/40 font-semibold">
+                                            <span aria-hidden="true">🪙</span> {{ $missao->coins }} moedas
+                                        </span>
+                                    @else
+                                        <span class="badge badge-sm bg-indigo-950/80 text-indigo-200 border-indigo-500/40 font-semibold">
+                                            <span aria-hidden="true">🪙</span> +{{ $missao->coins }} moedas
+                                        </span>
+                                    @endif
+                                    @if($missao->day)
+                                        <span class="badge badge-ghost badge-sm text-slate-300">
+                                            <span aria-hidden="true">📅</span> {{ $missao->day }}
+                                        </span>
+                                    @endif
+                                </div>
+                            </div>
 
-                        <div style="display: flex; align-items: center; gap: 8px;">
-                            @if(in_array($usuarioSelecionado->role->value, ['P', 'M']))
+                            <div class="flex items-center gap-2 shrink-0">
+                                @if(in_array($usuarioSelecionado->role->value, ['P', 'M']))
+                                    <button
+                                        type="button"
+                                        wire:click="excluirMissao('{{ $missao->id }}')"
+                                        class="btn btn-error btn-soft btn-sm btn-square border border-red-400/40 text-red-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-300 tooltip tooltip-left"
+                                        data-tip="Excluir Missão"
+                                        title="Excluir Missão"
+                                        aria-label="Excluir missão {{ $missao->description }}"
+                                        onclick="confirm('Tem certeza que deseja excluir esta missão?') || event.stopImmediatePropagation()"
+                                    >
+                                        <x-heroicon-o-trash class="size-4" aria-hidden="true" />
+                                    </button>
+                                @endif
+
                                 <button
-                                    wire:click="excluirMissao('{{ $missao->id }}')"
-                                    class="btn-primary"
-                                    style="padding: 10px; border-radius: 12px; background: rgba(239, 68, 68, 0.2); border: 1px solid rgba(239, 68, 68, 0.4); display: flex; align-items: center; justify-content: center;"
-                                    title="Excluir Missão"
-                                    onclick="confirm('Tem certeza que deseja excluir esta missão?') || event.stopImmediatePropagation()"
+                                    type="button"
+                                    wire:click="marcarComoConcluido('{{ $missao->id }}')"
+                                    class="btn btn-success btn-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300"
                                 >
-                                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="#f87171" style="width: 18px; height: 18px;">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0" />
-                                    </svg>
+                                    Feito!
                                 </button>
-                            @endif
-
-                            <button
-                                wire:click="marcarComoConcluido('{{ $missao->id }}')"
-                                class="btn-primary"
-                                style="padding: 10px 16px; border-radius: 12px; background: var(--success); font-size: 0.9rem;"
-                            >
-                                Feito!
-                            </button>
+                            </div>
                         </div>
                     </div>
                 @endforeach
             @endif
-        </div>
+        </section>
     @endif
 
 </div>

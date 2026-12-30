@@ -59,10 +59,11 @@ $adicionarTarefaRapida = function () {
     $this->moedasNovaTarefa = '';
     $this->diaNovaTarefa = '';
 
-    \Flux::toast(
-        heading: 'Missão Adicionada! 📝',
-        text: "Nova missão criada para {$this->filho->name}.",
-        variant: 'success'
+    $this->dispatch(
+        'notificar-toast',
+        titulo: 'Missão Adicionada! 📝',
+        mensagem: "Nova missão criada para {$this->filho->name}.",
+        variante: 'sucesso'
     );
 };
 
@@ -103,10 +104,11 @@ $alternarTodasMissoesDaPlaylist = function (string $valorPlaylist) {
 
 $adicionarMissoesSugeridas = function (MissaoSugeridaService $servicoMissoes) {
     if (!$this->filho || !in_array($this->filho->role->value, ['S', 'D'])) {
-        \Flux::toast(
-            heading: 'Atenção ⚠️',
-            text: 'Selecione um filho ou filha no painel para adicionar as missões.',
-            variant: 'warning'
+        $this->dispatch(
+            'notificar-toast',
+            titulo: 'Atenção ⚠️',
+            mensagem: 'Selecione um filho ou filha no painel para adicionar as missões.',
+            variante: 'aviso'
         );
         return;
     }
@@ -123,20 +125,22 @@ $adicionarMissoesSugeridas = function (MissaoSugeridaService $servicoMissoes) {
     }
 
     if (empty($missoesParaAdicionar)) {
-        \Flux::toast(
-            heading: 'Nenhuma missão selecionada',
-            text: 'Selecione ao menos uma missão para adicionar à rotina.',
-            variant: 'warning'
+        $this->dispatch(
+            'notificar-toast',
+            titulo: 'Nenhuma missão selecionada',
+            mensagem: 'Selecione ao menos uma missão para adicionar à rotina.',
+            variante: 'aviso'
         );
         return;
     }
 
     $quantidadeCriada = $servicoMissoes->vincularMissoesAoUsuario($this->filho, $missoesParaAdicionar);
 
-    \Flux::toast(
-        heading: 'Playlist Adicionada! 🎵',
-        text: "{$quantidadeCriada} missões foram adicionadas para {$this->filho->name}.",
-        variant: 'success'
+    $this->dispatch(
+        'notificar-toast',
+        titulo: 'Playlist Adicionada! 🎵',
+        mensagem: "{$quantidadeCriada} missões foram adicionadas para {$this->filho->name}.",
+        variante: 'sucesso'
     );
 };
 
@@ -144,66 +148,74 @@ $adicionarMissoesSugeridas = function (MissaoSugeridaService $servicoMissoes) {
 
 <div class="w-full">
     <!-- Header -->
-    <div class="header">
-        <a href="{{ route('dashboard', $filho ? ['filho' => $filho->id] : []) }}" wire:navigate style="text-decoration: none; display: flex; align-items: center; gap: 8px; color: var(--text-primary);" aria-label="Voltar ao painel">
-            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" style="width: 20px; height: 20px;" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" />
-            </svg>
-            <span class="header-logo">Novas Missões 🎯</span>
-        </a>
-        @if($filho)
-            <div class="glass-card" style="margin: 0; padding: 6px 14px; border-radius: 12px; display: flex; align-items: center; gap: 8px;">
-                <span style="font-size: 0.9rem; font-weight: 600;" aria-label="Saldo atual de {{ $filho->name }}">🪙 {{ $filho->balance }}</span>
-            </div>
-        @endif
-    </div>
+    <x-ui.page-header
+        titulo="Novas Missões 🎯"
+        :voltar-href="route('dashboard', $filho ? ['filho' => $filho->id] : [])"
+        :saldo="$filho?->balance"
+        :nome-saldo="$filho?->name"
+    />
 
     @if($precisaSelecionar)
         <!-- Responsável sem filho selecionado -->
-        <div style="padding: 0 15px;">
-            <div class="glass-card" role="status" style="text-align: center; color: var(--text-secondary); margin: 15px 0; padding: 24px 16px;">
-                <span style="font-size: 2.2rem; display: block; margin-bottom: 8px;" aria-hidden="true">👆</span>
-                <p style="font-size: 0.95rem; color: #f8fafc; margin: 0 0 14px 0;">
-                    Selecione um filho no painel
-                </p>
-                <a href="{{ route('dashboard') }}" wire:navigate class="btn-primary" style="text-decoration: none; display: inline-block; font-size: 0.9rem; padding: 10px 20px;" aria-label="Voltar ao painel para selecionar um filho">
-                    Voltar ao painel
-                </a>
-            </div>
-        </div>
+        <x-ui.selecionar-filho-aviso />
     @elseif($filho)
         <!-- Criação avulsa de missão (Pais) -->
         @if(auth()->check() && in_array(auth()->user()->role->value, ['P', 'M']))
-            <div style="padding: 0 15px; margin-top: 15px; margin-bottom: 15px;">
-                <div class="glass-card" style="margin: 0;">
-                    <h3 style="font-size: 1.1rem; margin-bottom: 12px; color: #c084fc;">Nova missão para {{ $filho->name }}</h3>
-                    <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 12px;">
-                        Adicione uma nova tarefa rápida para notificar imediatamente as crianças com aviso em texto e sinal sonoro!
-                    </p>
-                    <form wire:submit.prevent="adicionarTarefaRapida" style="display: flex; flex-direction: column; gap: 10px;">
-                        <label for="descricao-nova-tarefa" class="sr-only">Descrição da missão</label>
-                        <input id="descricao-nova-tarefa" type="text" wire:model="descricaoNovaTarefa" placeholder="Ex: Escovar os dentes" style="background: rgba(0,0,0,0.2); border: 1px solid var(--card-border); border-radius: 8px; padding: 10px; color: #fff; font-family: inherit;" required>
-                        <label for="moedas-nova-tarefa" class="sr-only">Quantas moedas a missão vale</label>
-                        <input id="moedas-nova-tarefa" type="number" wire:model="moedasNovaTarefa" placeholder="Quantas moedas vale? Ex: 10" style="background: rgba(0,0,0,0.2); border: 1px solid var(--card-border); border-radius: 8px; padding: 10px; color: #fff; font-family: inherit;" required>
-                        <label for="dia-nova-tarefa" class="sr-only">Dia específico da missão</label>
-                        <select id="dia-nova-tarefa" wire:model="diaNovaTarefa" onchange="this.style.color = this.value === '' ? '#9ca3af' : '#fff'" style="background: rgba(0,0,0,0.2); border: 1px solid var(--card-border); border-radius: 8px; padding: 10px; color: {{ empty($diaNovaTarefa) ? '#9ca3af' : '#fff' }}; font-family: inherit; outline: none; cursor: pointer;">
-                            <option value="" style="color: #9ca3af;" disabled selected hidden>Um dia específico?</option>
-                            <option value="Segunda" style="color: #000;">Segunda</option>
-                            <option value="Terça" style="color: #000;">Terça</option>
-                            <option value="Quarta" style="color: #000;">Quarta</option>
-                            <option value="Quinta" style="color: #000;">Quinta</option>
-                            <option value="Sexta" style="color: #000;">Sexta</option>
-                            <option value="Sábado" style="color: #000;">Sábado</option>
-                            <option value="Domingo" style="color: #000;">Domingo</option>
-                        </select>
-                        <button type="submit" class="btn-primary" style="background: #a855f7;">Salvar</button>
-                    </form>
+            <section class="px-4 mt-4 mb-4">
+                <div class="card bg-base-200/75 backdrop-blur-md border border-white/10 shadow-xl">
+                    <div class="card-body p-5 gap-3">
+                        <h3 class="text-lg font-bold text-purple-300">Nova missão para {{ $filho->name }}</h3>
+                        <p class="text-sm text-slate-300">
+                            Adicione uma nova tarefa rápida para notificar imediatamente as crianças com aviso em texto e sinal sonoro!
+                        </p>
+                        <form wire:submit.prevent="adicionarTarefaRapida" class="flex flex-col gap-3">
+                            <label for="descricao-nova-tarefa" class="sr-only">Descrição da missão</label>
+                            <input
+                                id="descricao-nova-tarefa"
+                                type="text"
+                                wire:model="descricaoNovaTarefa"
+                                placeholder="Ex: Escovar os dentes"
+                                class="input input-bordered w-full bg-base-100/80 border-white/15 text-base-content placeholder:text-slate-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-300"
+                                required
+                            >
+                            <label for="moedas-nova-tarefa" class="sr-only">Quantas moedas a missão vale</label>
+                            <input
+                                id="moedas-nova-tarefa"
+                                type="number"
+                                wire:model="moedasNovaTarefa"
+                                placeholder="Quantas moedas vale? Ex: 10"
+                                class="input input-bordered w-full bg-base-100/80 border-white/15 text-base-content placeholder:text-slate-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-300"
+                                required
+                            >
+                            <label for="dia-nova-tarefa" class="sr-only">Dia específico da missão</label>
+                            <select
+                                id="dia-nova-tarefa"
+                                wire:model="diaNovaTarefa"
+                                class="select select-bordered w-full bg-base-100/80 border-white/15 text-base-content focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-300"
+                            >
+                                <option value="">Um dia específico?</option>
+                                <option value="Segunda">Segunda</option>
+                                <option value="Terça">Terça</option>
+                                <option value="Quarta">Quarta</option>
+                                <option value="Quinta">Quinta</option>
+                                <option value="Sexta">Sexta</option>
+                                <option value="Sábado">Sábado</option>
+                                <option value="Domingo">Domingo</option>
+                            </select>
+                            <button
+                                type="submit"
+                                class="btn btn-secondary btn-block focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-300"
+                            >
+                                Salvar
+                            </button>
+                        </form>
+                    </div>
                 </div>
-            </div>
+            </section>
         @endif
 
         <!-- Playlists de Missões Sugeridas (conteúdo da página) -->
-        <div style="padding: 0 15px; margin-bottom: 15px;">
+        <section class="px-4 mb-4" aria-labelledby="tituloPlaylists">
             @php
                 $playlistAtiva = PlaylistMissao::tryFrom($playlistSelecionada) ?? PlaylistMissao::EXPLORADORES_ROTINA;
                 $todasPlaylists = PlaylistMissao::cases();
@@ -211,172 +223,180 @@ $adicionarMissoesSugeridas = function (MissaoSugeridaService $servicoMissoes) {
                 $basesTerapeuticas = PlaylistMissao::basesTerapeuticas();
             @endphp
 
-            <div class="glass-card" style="margin: 0; border: 2px solid #a855f7; display: flex; flex-direction: column; gap: 14px;" aria-labelledby="tituloPlaylists">
-                <!-- Cabeçalho -->
-                <div>
-                    <div style="display: flex; align-items: center; gap: 8px;">
-                        <span style="font-size: 1.4rem;" aria-hidden="true">🎧</span>
-                        <h3 id="tituloPlaylists" style="font-size: 1.2rem; font-weight: 800; color: #c084fc; margin: 0;">Playlists de Missões</h3>
+            <div class="card bg-base-200/75 backdrop-blur-md border-2 border-purple-500/80 shadow-xl">
+                <div class="card-body p-5 gap-4">
+                    <!-- Cabeçalho -->
+                    <div class="space-y-1">
+                        <div class="flex items-center gap-2">
+                            <span class="text-2xl leading-none" aria-hidden="true">🎧</span>
+                            <h3 id="tituloPlaylists" class="text-xl font-extrabold text-purple-300">Playlists de Missões</h3>
+                        </div>
+                        <p class="text-xs text-slate-300">
+                            @if($filho && in_array($filho->role->value, ['S', 'D']))
+                                Sugestões para <strong class="text-base-content">{{ $filho->name }}</strong>
+                                @if($idadeFilho !== null) ({{ $idadeFilho }} anos) @endif
+                            @else
+                                Toque em uma playlist para ver e selecionar as tarefas:
+                            @endif
+                        </p>
                     </div>
-                    <p style="font-size: 0.82rem; color: #cbd5e1; margin-top: 4px;">
-                        @if($filho && in_array($filho->role->value, ['S', 'D']))
-                            Sugestões para <strong>{{ $filho->name }}</strong>
-                            @if($idadeFilho !== null) ({{ $idadeFilho }} anos) @endif
-                        @else
-                            Toque em uma playlist para ver e selecionar as tarefas:
-                        @endif
-                    </p>
-                </div>
 
-                <!-- Destaque das Bases Terapêuticas e de Desenvolvimento -->
-                <div style="background: rgba(168, 85, 247, 0.12); border: 1px solid rgba(168, 85, 247, 0.35); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px;">
-                    <div style="display: flex; align-items: center; gap: 8px;">
-                        <span style="font-size: 1.15rem;" aria-hidden="true">🌱</span>
-                        <h4 style="font-size: 0.85rem; font-weight: 700; color: #d8b4fe; margin: 0;">
-                            Fundamentação Terapêutica & Desenvolvimento
-                        </h4>
-                    </div>
-                    <p style="font-size: 0.76rem; color: #f1f5f9; line-height: 1.45; margin: 0;">
-                        As atividades e faixas etárias são fundamentadas em referenciais clínicos e pedagógicos de desenvolvimento infantil e autonomia:
-                    </p>
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 2px;">
-                        @foreach($basesTerapeuticas as $base)
-                            <div style="background: rgba(0, 0, 0, 0.3); border: 1px solid rgba(168, 85, 247, 0.25); border-radius: 8px; padding: 6px 8px;">
-                                <strong style="display: block; font-size: 0.72rem; color: #c084fc;">{{ $base['sigla'] }}</strong>
-                                <span style="font-size: 0.68rem; color: #cbd5e1; line-height: 1.3; display: block;">{{ $base['descricao'] }}</span>
+                    <!-- Destaque das Bases Terapêuticas e de Desenvolvimento -->
+                    <div class="card bg-purple-950/35 border border-purple-400/35">
+                        <div class="card-body p-3.5 gap-2">
+                            <div class="flex items-center gap-2">
+                                <span class="text-lg leading-none" aria-hidden="true">🌱</span>
+                                <h4 class="text-sm font-bold text-purple-200">
+                                    Fundamentação Terapêutica & Desenvolvimento
+                                </h4>
                             </div>
-                        @endforeach
+                            <p class="text-xs text-slate-200 leading-relaxed">
+                                As atividades e faixas etárias são fundamentadas em referenciais clínicos e pedagógicos de desenvolvimento infantil e autonomia:
+                            </p>
+                            <div class="grid grid-cols-2 gap-1.5 mt-1">
+                                @foreach($basesTerapeuticas as $base)
+                                    <div class="bg-base-100/60 border border-purple-400/25 rounded-lg p-2">
+                                        <strong class="block text-xs text-purple-300">{{ $base['sigla'] }}</strong>
+                                        <span class="block text-[11px] text-slate-300 leading-snug">{{ $base['descricao'] }}</span>
+                                    </div>
+                                @endforeach
+                            </div>
+                        </div>
                     </div>
-                </div>
 
-                <!-- Lista de Playlists em Accordion Expansível -->
-                <div style="display: flex; flex-direction: column; gap: 10px;">
-                    @foreach($todasPlaylists as $pl)
-                        @php
-                            $estaExpandida = $playlistSelecionada === $pl->value;
-                            $missoesDaPlaylist = $pl->missoes();
-                            $totalMissoes = count($missoesDaPlaylist);
+                    <!-- Lista de Playlists em Accordion Expansível -->
+                    <div class="flex flex-col gap-2.5">
+                        @foreach($todasPlaylists as $pl)
+                            @php
+                                $estaExpandida = $playlistSelecionada === $pl->value;
+                                $missoesDaPlaylist = $pl->missoes();
+                                $totalMissoes = count($missoesDaPlaylist);
 
-                            $selecionadasDestaPlaylist = 0;
-                            foreach(range(0, $totalMissoes - 1) as $idx) {
-                                if (in_array("{$pl->value}_{$idx}", $missoesSugeridasSelecionadas)) {
-                                    $selecionadasDestaPlaylist++;
+                                $selecionadasDestaPlaylist = 0;
+                                foreach(range(0, $totalMissoes - 1) as $idx) {
+                                    if (in_array("{$pl->value}_{$idx}", $missoesSugeridasSelecionadas)) {
+                                        $selecionadasDestaPlaylist++;
+                                    }
                                 }
-                            }
-                            $todasDestaMarcadas = $selecionadasDestaPlaylist === $totalMissoes;
-                        @endphp
+                                $todasDestaMarcadas = $selecionadasDestaPlaylist === $totalMissoes;
+                            @endphp
 
-                        <div style="background: {{ $estaExpandida ? 'rgba(168, 85, 247, 0.12)' : 'rgba(0, 0, 0, 0.25)' }}; border: 1px solid {{ $estaExpandida ? '#a855f7' : 'var(--card-border)' }}; border-radius: 14px; overflow: hidden; transition: all 0.2s;">
-
-                            <!-- Cabeçalho Clicável da Playlist -->
-                            <button type="button"
+                            <div class="card border transition-colors {{ $estaExpandida ? 'bg-purple-950/25 border-purple-400' : 'bg-base-100/45 border-white/10' }}">
+                                <!-- Cabeçalho Clicável da Playlist -->
+                                <button
+                                    type="button"
                                     wire:click="alternarExpansaoPlaylist('{{ $pl->value }}')"
                                     aria-expanded="{{ $estaExpandida ? 'true' : 'false' }}"
                                     aria-label="{{ $estaExpandida ? 'Recolher' : 'Expandir' }} a playlist {{ $pl->titulo() }}"
-                                    style="width: 100%; background: none; border: none; text-align: left; padding: 12px 14px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 10px; user-select: none; color: inherit; font-family: inherit;">
-                                <span style="display: flex; align-items: center; gap: 10px;">
-                                    <span style="font-size: 1.3rem;" aria-hidden="true">{{ $pl->icone() }}</span>
-                                    <span>
-                                        <span style="display: block; font-size: 0.92rem; font-weight: 700; color: {{ $estaExpandida ? '#c084fc' : '#f8fafc' }};">
-                                            {{ $pl->titulo() }}
-                                        </span>
-                                        <span style="display: flex; align-items: center; gap: 8px; margin-top: 2px;">
-                                            <span style="font-size: 0.72rem; color: #cbd5e1; background: rgba(255,255,255,0.08); padding: 1px 6px; border-radius: 4px;">
-                                                {{ $pl->faixaEtaria() }}
+                                    class="w-full text-left px-3.5 py-3 flex justify-between items-center gap-2.5 cursor-pointer rounded-box focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-300"
+                                >
+                                    <span class="flex items-center gap-2.5 min-w-0">
+                                        <span class="text-xl shrink-0" aria-hidden="true">{{ $pl->icone() }}</span>
+                                        <span class="min-w-0">
+                                            <span class="block text-sm font-bold {{ $estaExpandida ? 'text-purple-200' : 'text-base-content' }}">
+                                                {{ $pl->titulo() }}
                                             </span>
-                                            <span style="font-size: 0.72rem; color: #cbd5e1;">
-                                                {{ $totalMissoes }} tarefas
-                                            </span>
-                                            @if($selecionadasDestaPlaylist > 0)
-                                                <span style="font-size: 0.72rem; color: #d8b4fe; font-weight: 600; background: rgba(168, 85, 247, 0.25); padding: 1px 6px; border-radius: 4px;">
-                                                    {{ $selecionadasDestaPlaylist }} marcadas
+                                            <span class="flex flex-wrap items-center gap-1.5 mt-1">
+                                                <span class="badge badge-ghost badge-xs text-slate-300">
+                                                    {{ $pl->faixaEtaria() }}
                                                 </span>
-                                            @endif
+                                                <span class="badge badge-ghost badge-xs text-slate-300">
+                                                    {{ $totalMissoes }} tarefas
+                                                </span>
+                                                @if($selecionadasDestaPlaylist > 0)
+                                                    <span class="badge badge-secondary badge-xs font-semibold">
+                                                        {{ $selecionadasDestaPlaylist }} marcadas
+                                                    </span>
+                                                @endif
+                                            </span>
                                         </span>
                                     </span>
-                                </span>
 
-                                <span style="display: flex; align-items: center; gap: 6px;">
-                                    <span style="color: #cbd5e1; font-size: 0.75rem; transition: transform 0.2s; display: inline-block; transform: {{ $estaExpandida ? 'rotate(180deg)' : 'rotate(0deg)' }};" aria-hidden="true">
-                                        ▼
-                                    </span>
-                                </span>
-                            </button>
+                                    <x-heroicon-o-chevron-down
+                                        class="size-4 text-slate-300 shrink-0 transition-transform duration-200 {{ $estaExpandida ? 'rotate-180' : '' }}"
+                                        aria-hidden="true"
+                                    />
+                                </button>
 
-                            <!-- Tarefas da Playlist (Expandidas Abaixo Dela) -->
-                            @if($estaExpandida)
-                                <div style="padding: 0 14px 14px 14px; border-top: 1px solid rgba(255, 255, 255, 0.06); margin-top: 4px; padding-top: 12px;">
-                                    <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 8px;">
-                                        <p style="font-size: 0.78rem; color: #cbd5e1; margin: 0; line-height: 1.35;">
-                                            {{ $pl->descricao() }}
-                                        </p>
-                                        <button type="button"
+                                <!-- Tarefas da Playlist (Expandidas Abaixo Dela) -->
+                                @if($estaExpandida)
+                                    <div class="px-3.5 pb-3.5 pt-3 border-t border-white/10 space-y-2.5">
+                                        <div class="flex justify-between items-start gap-2">
+                                            <p class="text-xs text-slate-300 leading-snug">
+                                                {{ $pl->descricao() }}
+                                            </p>
+                                            <button
+                                                type="button"
                                                 wire:click="alternarTodasMissoesDaPlaylist('{{ $pl->value }}')"
-                                                style="background: none; border: none; color: #c084fc; font-size: 0.78rem; font-weight: 600; cursor: pointer; white-space: nowrap; padding-left: 6px;"
-                                                aria-label="{{ $todasDestaMarcadas ? 'Desmarcar todas as tarefas desta playlist' : 'Marcar todas as tarefas desta playlist' }}">
-                                            {{ $todasDestaMarcadas ? 'Desmarcar' : 'Marcar todas' }}
-                                        </button>
-                                    </div>
+                                                class="btn btn-ghost btn-xs text-purple-200 hover:bg-purple-500/20 shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-300"
+                                                aria-label="{{ $todasDestaMarcadas ? 'Desmarcar todas as tarefas desta playlist' : 'Marcar todas as tarefas desta playlist' }}"
+                                            >
+                                                {{ $todasDestaMarcadas ? 'Desmarcar' : 'Marcar todas' }}
+                                            </button>
+                                        </div>
 
-                                    <!-- Base Terapêutica Específica da Playlist -->
-                                    <div style="background: rgba(168, 85, 247, 0.1); border-left: 3px solid #a855f7; border-radius: 6px; padding: 6px 10px; margin-bottom: 10px;">
-                                        <span style="font-size: 0.72rem; color: #e2e8f0; line-height: 1.35; display: block;">
-                                            <strong style="color: #c084fc;">Base Terapêutica:</strong> {{ $pl->baseTerapeutica() }}
-                                        </span>
-                                    </div>
+                                        <!-- Base Terapêutica Específica da Playlist -->
+                                        <div class="alert bg-purple-950/40 border-l-4 border-l-purple-400 border-y-0 border-r-0 rounded-lg py-2 px-3 text-xs text-slate-200 block">
+                                            <strong class="text-purple-300">Base Terapêutica:</strong> {{ $pl->baseTerapeutica() }}
+                                        </div>
 
-                                    <!-- Lista de Tarefas Inline -->
-                                    <div style="display: flex; flex-direction: column; gap: 8px;">
-                                        @foreach($missoesDaPlaylist as $indice => $missao)
-                                            @php
-                                                $chave = "{$pl->value}_{$indice}";
-                                                $marcada = in_array($chave, $missoesSugeridasSelecionadas);
-                                                $idCheckbox = "missao-{$pl->value}-{$indice}";
-                                            @endphp
-                                            <label for="{{ $idCheckbox }}"
-                                                   style="background: {{ $marcada ? 'rgba(168, 85, 247, 0.18)' : 'rgba(0, 0, 0, 0.2)' }}; border: 1px solid {{ $marcada ? '#a855f7' : 'var(--card-border)' }}; border-radius: 10px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px; cursor: pointer; transition: all 0.15s;">
-                                                <span style="display: flex; align-items: center; gap: 10px;">
-                                                    <input type="checkbox"
-                                                           id="{{ $idCheckbox }}"
-                                                           wire:click="alternarSelecaoMissao('{{ $chave }}')"
-                                                           {{ $marcada ? 'checked' : '' }}
-                                                           style="cursor: pointer; accent-color: #a855f7; width: 16px; height: 16px;" />
-                                                    <span style="font-size: 0.85rem; font-weight: 500; color: {{ $marcada ? '#f8fafc' : 'var(--text-secondary)' }};">
-                                                        {{ $missao['descricao'] }}
-                                                    </span>
-                                                </span>
-                                                <span style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
-                                                    @if(!empty($missao['dia']))
-                                                        <span style="font-size: 0.72rem; color: var(--text-secondary); background: rgba(255,255,255,0.06); padding: 2px 6px; border-radius: 6px;">
-                                                            📅 {{ $missao['dia'] }}
+                                        <!-- Lista de Tarefas Inline -->
+                                        <div class="flex flex-col gap-2">
+                                            @foreach($missoesDaPlaylist as $indice => $missao)
+                                                @php
+                                                    $chave = "{$pl->value}_{$indice}";
+                                                    $marcada = in_array($chave, $missoesSugeridasSelecionadas);
+                                                    $idCheckbox = "missao-{$pl->value}-{$indice}";
+                                                @endphp
+                                                <label
+                                                    for="{{ $idCheckbox }}"
+                                                    class="flex justify-between items-center gap-2.5 rounded-xl px-3 py-2.5 border cursor-pointer transition-colors {{ $marcada ? 'bg-purple-950/40 border-purple-400' : 'bg-base-100/40 border-white/10 hover:bg-base-100/60' }}"
+                                                >
+                                                    <span class="flex items-center gap-2.5 min-w-0">
+                                                        <input
+                                                            type="checkbox"
+                                                            id="{{ $idCheckbox }}"
+                                                            wire:click="alternarSelecaoMissao('{{ $chave }}')"
+                                                            {{ $marcada ? 'checked' : '' }}
+                                                            class="checkbox checkbox-secondary checkbox-sm shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-300"
+                                                        />
+                                                        <span class="text-sm font-medium {{ $marcada ? 'text-base-content' : 'text-slate-300' }}">
+                                                            {{ $missao['descricao'] }}
                                                         </span>
-                                                    @endif
-                                                    <span style="font-size: 0.82rem; color: #818cf8; font-weight: 600; background: rgba(129, 140, 248, 0.15); padding: 2px 8px; border-radius: 8px;">
-                                                        🪙 +{{ $missao['moedas'] }}
                                                     </span>
-                                                </span>
-                                            </label>
-                                        @endforeach
+                                                    <span class="flex items-center gap-1.5 shrink-0">
+                                                        @if(!empty($missao['dia']))
+                                                            <span class="badge badge-ghost badge-xs text-slate-300">
+                                                                <span aria-hidden="true">📅</span> {{ $missao['dia'] }}
+                                                            </span>
+                                                        @endif
+                                                        <span class="badge badge-sm bg-indigo-950/80 text-indigo-200 border-indigo-500/40 font-semibold">
+                                                            <span aria-hidden="true">🪙</span> +{{ $missao['moedas'] }}
+                                                        </span>
+                                                    </span>
+                                                </label>
+                                            @endforeach
+                                        </div>
                                     </div>
-                                </div>
-                            @endif
+                                @endif
+                            </div>
+                        @endforeach
+                    </div>
 
-                        </div>
-                    @endforeach
-                </div>
-
-                <!-- Rodapé com Ação -->
-                <div style="display: flex; gap: 10px; border-top: 1px solid var(--card-border); padding-top: 10px;">
-                    <button type="button"
+                    <!-- Rodapé com Ação -->
+                    <div class="border-t border-white/10 pt-3">
+                        <button
+                            type="button"
                             wire:click="adicionarMissoesSugeridas"
-                            class="btn-primary"
-                            style="flex: 1; background: #a855f7; box-shadow: 0 4px 12px rgba(168, 85, 247, 0.35); font-size: 0.85rem; padding: 10px; opacity: {{ count($missoesSugeridasSelecionadas) === 0 ? '0.5' : '1' }};"
+                            class="btn btn-secondary btn-block focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-300"
                             aria-label="Adicionar as missões selecionadas à rotina"
-                            {{ count($missoesSugeridasSelecionadas) === 0 ? 'disabled' : '' }}>
-                        ➕ Adicionar à Rotina ({{ count($missoesSugeridasSelecionadas) }})
-                    </button>
+                            {{ count($missoesSugeridasSelecionadas) === 0 ? 'disabled' : '' }}
+                        >
+                            ➕ Adicionar à Rotina ({{ count($missoesSugeridasSelecionadas) }})
+                        </button>
+                    </div>
                 </div>
             </div>
-        </div>
+        </section>
     @endif
 </div>

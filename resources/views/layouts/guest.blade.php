@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="dark">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="dark" data-theme="combinadinhos-dark">
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -15,16 +15,18 @@
         <!-- Scripts -->
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
-    <body class="antialiased">
-        <div class="min-h-screen flex flex-col sm:justify-center items-center pt-6 sm:pt-0">
-            <div class="pt-12">
-                <a href="/" wire:navigate style="text-decoration: none;">
-                    <span class="header-logo" style="font-size: 2rem;">Combinadinhos 🤝</span>
+    <body class="antialiased w-full">
+        <div class="min-h-screen w-full flex flex-col justify-center items-center px-4 py-10">
+            <div>
+                <a href="/" wire:navigate class="no-underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-indigo-300 rounded-lg">
+                    <span class="header-logo text-3xl">Combinadinhos 🤝</span>
                 </a>
             </div>
 
-            <div class="glass-card auth-card w-full sm:max-w-md mt-6">
-                {{ $slot }}
+            <div class="card bg-base-200/75 backdrop-blur-md border border-white/10 shadow-2xl w-full max-w-md mt-6">
+                <div class="card-body p-6 sm:p-7">
+                    {{ $slot }}
+                </div>
             </div>
         </div>
     </body>
